@@ -1,5 +1,5 @@
-import { Router } from 'express';
-import { protect, authorize } from '../middlewares/auth.js';
+import { Router } from "express";
+import { protect, authorize } from "../middlewares/auth.js";
 import {
   createAnnouncement,
   getAnnouncements,
@@ -7,8 +7,9 @@ import {
   updateAnnouncement,
   deleteAnnouncement,
   toggleAnnouncementStatus,
-  getActiveAnnouncements
-} from '../controllers/announcement.controller.js';
+  getActiveAnnouncements,
+  sendAnnouncementEmails,
+} from "../controllers/announcement.controller.js";
 
 const r = Router();
 
@@ -16,24 +17,27 @@ const r = Router();
 r.use(protect);
 
 // Get active announcements for current user (simplified endpoint)
-r.get('/active', getActiveAnnouncements);
+r.get("/active", getActiveAnnouncements);
 
 // Get all announcements with pagination and filtering
-r.get('/', getAnnouncements);
+r.get("/", getAnnouncements);
 
 // Get specific announcement by ID
-r.get('/:id', getAnnouncement);
+r.get("/:id", getAnnouncement);
 
 // Create new announcement (admin only)
-r.post('/', authorize('admin'), createAnnouncement);
+r.post("/", authorize("admin"), createAnnouncement);
 
 // Update announcement (admin only)
-r.patch('/:id', authorize('admin'), updateAnnouncement);
+r.patch("/:id", authorize("admin"), updateAnnouncement);
 
 // Toggle announcement active status (admin only)
-r.patch('/:id/toggle-status', authorize('admin'), toggleAnnouncementStatus);
+r.patch("/:id/toggle-status", authorize("admin"), toggleAnnouncementStatus);
+
+// Send announcement via email to targeted recipients (admin only)
+r.post("/:id/send", authorize("admin"), sendAnnouncementEmails);
 
 // Delete announcement (admin only)
-r.delete('/:id', authorize('admin'), deleteAnnouncement);
+r.delete("/:id", authorize("admin"), deleteAnnouncement);
 
 export default r;

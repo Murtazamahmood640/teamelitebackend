@@ -37,17 +37,23 @@ export const register = async (req, res) => {
    });
 
    // Send verification email
+   let emailSent = false;
    try {
      const { sendVerificationEmail } = await import('../services/emailService.js');
      await sendVerificationEmail(email, verificationToken, fullName);
+     emailSent = true;
+     console.log('✅ Verification email sent successfully to:', email);
    } catch (emailError) {
-     console.error('Failed to send verification email:', emailError);
-     // Don't fail registration if email fails, but log it
+     console.error('❌ Failed to send verification email:', emailError);
+     // Continue with registration even if email fails
    }
 
    res.status(201).json({
-     message: "Registration successful. Please check your email to verify your account.",
-     user: { ...user.toObject(), password: undefined, emailVerificationToken: undefined, emailVerificationExpires: undefined }
+     message: emailSent 
+       ? "Registration successful. Please check your email to verify your account."
+       : "Registration successful. Email verification is temporarily unavailable. You can still use your account.",
+     user: { ...user.toObject(), password: undefined, emailVerificationToken: undefined, emailVerificationExpires: undefined },
+     emailSent
    });
 };
 
@@ -82,8 +88,14 @@ export const login = async (req, res) => {
      });
    }
 
-   // Check if 2FA is enabled for admin users
-   if (user.role === 'admin' && user.twoFactorAuth.enabled) {
+   // For participants, allow login without email verification
+   if (!user.emailVerified && user.role === 'participant') {
+     console.log('⚠️ Participant logging in without email verification:', user.email);
+   }
+
+   // Check if 2FA is enabled for specific admin users
+   const adminEmails = ['mjservices410@gmail.com', 'ayancoder8@gmail.com'];
+   if (user.role === 'admin' && adminEmails.includes(user.email) && user.twoFactorAuth.enabled) {
      // Return partial response indicating 2FA is required
      return res.json({
        requiresTwoFactor: true,
@@ -346,11 +358,12 @@ export const resendVerification = async (req, res) => {
     try {
       const { sendVerificationEmail } = await import('../services/emailService.js');
       await sendVerificationEmail(email, verificationToken, user.fullName);
+      console.log('✅ Verification email resent successfully to:', email);
     } catch (emailError) {
-      console.error('Failed to send verification email:', emailError);
+      console.error('❌ Failed to resend verification email:', emailError);
       return res.status(500).json({
         success: false,
-        message: "Failed to send verification email"
+        message: "Failed to send verification email. Please try again later."
       });
     }
 
@@ -377,7 +390,9 @@ export const sendTwoFactorLoginCode = async (req, res) => {
     const { userId } = req.body;
 
     const user = await User.findById(userId);
-    if (!user || user.role !== 'admin' || !user.twoFactorAuth.enabled) {
+    const adminEmails = ['mjservices410@gmail.com', 'ayancoder8@gmail.com'];
+    
+    if (!user || user.role !== 'admin' || !adminEmails.includes(user.email) || !user.twoFactorAuth.enabled) {
       return res.status(400).json({ message: 'Invalid request or 2FA not enabled' });
     }
 
@@ -422,7 +437,9 @@ export const verifyTwoFactorLogin = async (req, res) => {
     const { userId, code } = req.body;
 
     const user = await User.findById(userId);
-    if (!user || user.role !== 'admin' || !user.twoFactorAuth.enabled) {
+    const adminEmails = ['mjservices410@gmail.com', 'ayancoder8@gmail.com'];
+    
+    if (!user || user.role !== 'admin' || !adminEmails.includes(user.email) || !user.twoFactorAuth.enabled) {
       return res.status(400).json({ message: 'Invalid request' });
     }
 

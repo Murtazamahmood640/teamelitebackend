@@ -23,7 +23,7 @@ async function ensureUser({
 }) {
   let user = await User.findOne({ email });
   if (!user) {
-    const password = role === "admin" ? "Minhaj0p" : "password123";
+    const password = "password123";
     user = await User.create({
       username,
       email,
@@ -33,12 +33,12 @@ async function ensureUser({
       mobile: mobile || "9999999999",
       department: department || "Computer Science",
       enrollmentNo: enrollmentNo || `ENR-${role.toUpperCase()}-${Date.now()}`,
-      emailVerified: false, // Ensure admin users require email verification
+      emailVerified: role === "admin" ? true : false, // Admin users are verified by default
     });
   } else {
-    // Update existing admin users to require email verification
-    if (role === "admin" && user.emailVerified) {
-      user.emailVerified = false;
+    // Update existing admin users to be verified
+    if (role === "admin" && !user.emailVerified) {
+      user.emailVerified = true;
       user.emailVerificationToken = null;
       user.emailVerificationExpires = null;
       await user.save();
@@ -180,22 +180,22 @@ async function run() {
   // Create Admin Users
   console.log("Creating admin users...");
   const admin1 = await ensureUser({
-    username: "admin1",
+    username: "admin.director",
     email: "mjservices410@gmail.com",
     role: "admin",
-    fullName: "System Administrator",
+    fullName: "Dr. Rajesh Kumar",
     department: "Administration",
-    enrollmentNo: "ADMIN-001",
+    enrollmentNo: "ADMIN-DIR-001",
     mobile: "9876543210",
   });
 
   const admin2 = await ensureUser({
-    username: "admin2",
+    username: "admin.coordinator",
     email: "ayancoder8@gmail.com",
     role: "admin",
-    fullName: "System Administrator 2",
-    department: "Administration",
-    enrollmentNo: "ADMIN-002",
+    fullName: "Prof. Anita Sharma",
+    department: "Student Affairs",
+    enrollmentNo: "ADMIN-COORD-002",
     mobile: "9876543211",
   });
 
@@ -204,32 +204,32 @@ async function run() {
   const organizers = [];
   const organizerData = [
     {
-      username: "org1",
+      username: "dr.sarah.johnson",
       email: "organizer1@eventsphere.com",
       fullName: "Dr. Sarah Johnson",
-      department: "Computer Science",
-      enrollmentNo: "ORG-001",
+      department: "Computer Science & Engineering",
+      enrollmentNo: "FAC-CSE-001",
     },
     {
-      username: "org2",
+      username: "prof.michael.chen",
       email: "organizer2@eventsphere.com",
       fullName: "Prof. Michael Chen",
-      department: "Electronics",
-      enrollmentNo: "ORG-002",
+      department: "Electronics & Communication",
+      enrollmentNo: "FAC-ECE-002",
     },
     {
-      username: "org3",
+      username: "ms.priya.sharma",
       email: "organizer3@eventsphere.com",
       fullName: "Ms. Priya Sharma",
-      department: "Cultural Committee",
-      enrollmentNo: "ORG-003",
+      department: "Cultural Affairs",
+      enrollmentNo: "STAFF-CUL-003",
     },
     {
-      username: "org4",
+      username: "mr.david.wilson",
       email: "organizer4@eventsphere.com",
       fullName: "Mr. David Wilson",
-      department: "Sports",
-      enrollmentNo: "ORG-004",
+      department: "Physical Education & Sports",
+      enrollmentNo: "STAFF-SPT-004",
     },
   ];
 
@@ -243,60 +243,60 @@ async function run() {
   const participants = [];
   const participantData = [
     {
-      username: "student1",
+      username: "alex.thompson",
       email: "student1@eventsphere.com",
       fullName: "Alex Thompson",
-      department: "Computer Science",
-      enrollmentNo: "CS2024001",
+      department: "Computer Science & Engineering",
+      enrollmentNo: "21CSE001",
     },
     {
-      username: "student2",
+      username: "emma.davis",
       email: "student2@eventsphere.com",
       fullName: "Emma Davis",
-      department: "Electronics",
-      enrollmentNo: "EC2024002",
+      department: "Electronics & Communication",
+      enrollmentNo: "21ECE002",
     },
     {
-      username: "student3",
+      username: "james.wilson",
       email: "student3@eventsphere.com",
       fullName: "James Wilson",
-      department: "Mechanical",
-      enrollmentNo: "ME2024003",
+      department: "Mechanical Engineering",
+      enrollmentNo: "21ME003",
     },
     {
-      username: "student4",
+      username: "sophia.brown",
       email: "student4@eventsphere.com",
       fullName: "Sophia Brown",
-      department: "Computer Science",
-      enrollmentNo: "CS2024004",
+      department: "Computer Science & Engineering",
+      enrollmentNo: "21CSE004",
     },
     {
-      username: "student5",
+      username: "oliver.garcia",
       email: "student5@eventsphere.com",
       fullName: "Oliver Garcia",
-      department: "Civil",
-      enrollmentNo: "CE2024005",
+      department: "Civil Engineering",
+      enrollmentNo: "21CE005",
     },
     {
-      username: "student6",
+      username: "isabella.martinez",
       email: "student6@eventsphere.com",
       fullName: "Isabella Martinez",
-      department: "Electronics",
-      enrollmentNo: "EC2024006",
+      department: "Electronics & Communication",
+      enrollmentNo: "21ECE006",
     },
     {
-      username: "student7",
+      username: "lucas.anderson",
       email: "student7@eventsphere.com",
       fullName: "Lucas Anderson",
-      department: "Computer Science",
-      enrollmentNo: "CS2024007",
+      department: "Computer Science & Engineering",
+      enrollmentNo: "21CSE007",
     },
     {
-      username: "student8",
+      username: "ava.taylor",
       email: "student8@eventsphere.com",
       fullName: "Ava Taylor",
-      department: "Mechanical",
-      enrollmentNo: "ME2024008",
+      department: "Mechanical Engineering",
+      enrollmentNo: "21ME008",
     },
   ];
 
@@ -311,185 +311,214 @@ async function run() {
   const eventData = [
     // Technical Events
     {
-      title: "TechFest 2024",
+      title: "TechFest 2024 - Innovation Summit",
       description:
-        "Annual technical festival featuring coding competitions, robotics, and AI workshops. Join us for an exciting day of technology and innovation.",
+        "Annual technical festival featuring coding competitions, robotics exhibitions, AI workshops, and tech talks by industry leaders. Experience cutting-edge technology and innovation.",
       category: "technical",
       date: daysFromNow(5),
       time: "09:00 AM",
-      venue: "Main Auditorium",
+      endTime: "06:00 PM",
+      venue: "Dr. A.P.J. Abdul Kalam Auditorium",
       organizer: organizers[0]._id,
-      maxSeats: 200,
+      maxSeats: 300,
       bannerImage:
-        "https://images.unsplash.com/photo-1515187029135-18ee286d815b?w=500",
+        "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&h=600&fit=crop",
       waitlistEnabled: true,
       status: "approved",
     },
     {
       title: "AI & Machine Learning Workshop",
       description:
-        "Hands-on workshop on Artificial Intelligence and Machine Learning. Learn from industry experts and build your own AI models.",
+        "Comprehensive hands-on workshop covering Deep Learning, Neural Networks, and practical AI implementation. Industry experts will guide you through real-world projects.",
       category: "workshop",
       date: daysFromNow(10),
       time: "10:00 AM",
-      venue: "Computer Lab 1",
+      endTime: "05:00 PM",
+      venue: "Advanced Computing Laboratory",
       organizer: organizers[0]._id,
-      maxSeats: 50,
+      maxSeats: 60,
       bannerImage:
-        "https://images.unsplash.com/photo-1677442136019-21780ecad995?w=500",
+        "https://images.unsplash.com/photo-1677442136019-21780ecad995?w=800&h=600&fit=crop",
       waitlistEnabled: true,
       status: "approved",
     },
     {
-      title: "Hackathon 2024",
+      title: "CodeStorm Hackathon 2024",
       description:
-        "48-hour coding competition where teams build innovative solutions to real-world problems. Prizes worth ₹50,000!",
+        "48-hour intensive coding marathon where teams develop innovative solutions to real-world challenges. Win exciting prizes worth ₹1,00,000 and internship opportunities!",
       category: "competition",
       date: daysFromNow(15),
       time: "06:00 PM",
-      venue: "Innovation Center",
+      endTime: "06:00 PM",
+      venue: "Innovation & Incubation Center",
       organizer: organizers[1]._id,
-      maxSeats: 100,
+      maxSeats: 120,
       bannerImage:
-        "https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=500",
+        "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=800&h=600&fit=crop",
       waitlistEnabled: true,
       status: "approved",
     },
     {
-      title: "Cybersecurity Seminar",
+      title: "Cybersecurity & Ethical Hacking Seminar",
       description:
-        "Learn about the latest trends in cybersecurity, ethical hacking, and digital forensics from industry professionals.",
+        "Explore the latest cybersecurity threats, defense mechanisms, and ethical hacking techniques. Learn from certified security professionals and get hands-on experience.",
       category: "seminar",
       date: daysFromNow(20),
       time: "02:00 PM",
-      venue: "Conference Hall",
+      endTime: "05:00 PM",
+      venue: "Cyber Security Lab",
       organizer: organizers[1]._id,
-      maxSeats: 150,
+      maxSeats: 80,
       bannerImage:
-        "https://images.unsplash.com/photo-1563013544-824ae1b704d3?w=500",
+        "https://images.unsplash.com/photo-1550751827-4bd374c3f58b?w=800&h=600&fit=crop",
       waitlistEnabled: false,
       status: "approved",
     },
     // Cultural Events
     {
-      title: "Cultural Night 2024",
+      title: "Sanskriti 2024 - Cultural Extravaganza",
       description:
-        "An evening of music, dance, and drama performances by students. Experience the rich cultural diversity of our campus.",
+        "Grand cultural festival celebrating diversity through music, dance, drama, and art. Witness spectacular performances by talented students from various cultural backgrounds.",
       category: "cultural",
       date: daysFromNow(8),
       time: "06:00 PM",
-      venue: "Open Air Theater",
+      endTime: "10:00 PM",
+      venue: "Rabindranath Tagore Open Air Theatre",
       organizer: organizers[2]._id,
-      maxSeats: 500,
+      maxSeats: 800,
       bannerImage:
-        "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=500",
+        "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=800&h=600&fit=crop",
       waitlistEnabled: false,
       status: "approved",
     },
     {
-      title: "Dance Competition",
+      title: "Nritya Sangam - Inter-College Dance Championship",
       description:
-        "Showcase your dancing skills in various categories including classical, contemporary, and folk dance.",
-      category: "cultural",
+        "Premier dance competition featuring classical, contemporary, folk, and fusion dance forms. Compete with the best dancers from across colleges and win prestigious awards.",
+      category: "competition",
       date: daysFromNow(12),
       time: "04:00 PM",
-      venue: "Cultural Center",
+      endTime: "08:00 PM",
+      venue: "Kalakshetra Cultural Complex",
       organizer: organizers[2]._id,
-      maxSeats: 80,
+      maxSeats: 200,
       bannerImage:
-        "https://images.unsplash.com/photo-1508700929628-666bc8bd84ea?w=500",
+        "https://images.unsplash.com/photo-1508700929628-666bc8bd84ea?w=800&h=600&fit=crop",
       waitlistEnabled: true,
       status: "approved",
     },
     // Sports Events
     {
-      title: "Sports Day 2024",
+      title: "Khel Mahotsav 2024 - Annual Sports Festival",
       description:
-        "Annual sports day with various athletic competitions and games. Show your athletic spirit and compete for glory.",
+        "Grand annual sports festival featuring athletics, team sports, and individual competitions. Showcase your sporting talent and compete for the championship across multiple categories.",
       category: "sports",
       date: daysFromNow(7),
       time: "08:00 AM",
-      venue: "Sports Complex",
+      endTime: "06:00 PM",
+      venue: "Dhyan Chand Sports Complex",
       organizer: organizers[3]._id,
-      maxSeats: 300,
+      maxSeats: 500,
       bannerImage:
-        "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=500",
+        "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=800&h=600&fit=crop",
       waitlistEnabled: false,
       status: "approved",
     },
     {
-      title: "Cricket Tournament",
+      title: "Inter-College Cricket Championship",
       description:
-        "Inter-department cricket tournament. Form your teams and compete for the championship trophy.",
-      category: "sports",
+        "Premier cricket tournament featuring teams from leading engineering colleges. Battle for the coveted championship trophy and represent your institution with pride.",
+      category: "competition",
       date: daysFromNow(25),
       time: "09:00 AM",
-      venue: "Cricket Ground",
+      endTime: "05:00 PM",
+      venue: "Kapil Dev Cricket Stadium",
       organizer: organizers[3]._id,
-      maxSeats: 200,
+      maxSeats: 300,
       bannerImage:
-        "https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=500",
+        "https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800&h=600&fit=crop",
       waitlistEnabled: true,
+      status: "approved",
+    },
+    // Annual Day Function
+    {
+      title: "Convocation Ceremony 2024",
+      description:
+        "Grand annual convocation ceremony celebrating academic achievements. Distinguished guests, award presentations, and cultural performances mark this prestigious event.",
+      category: "other",
+      date: daysFromNow(30),
+      time: "10:00 AM",
+      endTime: "02:00 PM",
+      venue: "Swami Vivekananda Convention Center",
+      organizer: organizers[0]._id,
+      maxSeats: 1000,
+      bannerImage:
+        "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=800&h=600&fit=crop",
+      waitlistEnabled: false,
       status: "approved",
     },
     // Past Events
     {
-      title: "Web Development Bootcamp",
+      title: "Full-Stack Web Development Bootcamp",
       description:
-        "Intensive 3-day bootcamp covering modern web development technologies including React, Node.js, and MongoDB.",
+        "Intensive 5-day bootcamp covering modern web technologies: React.js, Node.js, Express, MongoDB, and deployment strategies. Build real-world projects with industry mentors.",
       category: "workshop",
       date: daysFromNow(-5),
       time: "10:00 AM",
-      venue: "Computer Lab 2",
+      endTime: "05:00 PM",
+      venue: "Software Development Lab",
       organizer: organizers[0]._id,
-      maxSeats: 40,
+      maxSeats: 50,
       bannerImage:
-        "https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=500",
+        "https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=800&h=600&fit=crop",
       waitlistEnabled: false,
       status: "completed",
     },
     {
-      title: "Music Concert",
+      title: "Swar Sangam - Music Festival",
       description:
-        "Live music performance featuring student bands and solo artists. A night of melodies and rhythms.",
+        "Melodious evening featuring classical, contemporary, and fusion music performances by talented student artists and guest musicians.",
       category: "cultural",
       date: daysFromNow(-10),
       time: "07:00 PM",
-      venue: "Amphitheater",
+      endTime: "10:00 PM",
+      venue: "Pandit Jasraj Music Amphitheater",
       organizer: organizers[2]._id,
-      maxSeats: 200,
+      maxSeats: 400,
       bannerImage:
-        "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=500",
+        "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=800&h=600&fit=crop",
       waitlistEnabled: false,
       status: "completed",
     },
     {
-      title: "Business Plan Competition",
+      title: "StartUp Pitch Competition 2024",
       description:
-        "Pitch your innovative business ideas to industry experts and win exciting prizes. Perfect for aspiring entrepreneurs.",
+        "Entrepreneurship competition where innovative business ideas meet venture capitalists. Present your startup concepts and win funding opportunities up to ₹5 lakhs.",
       category: "competition",
       date: daysFromNow(18),
       time: "02:00 PM",
-      venue: "Business School Auditorium",
+      endTime: "06:00 PM",
+      venue: "Entrepreneurship Development Center",
       organizer: organizers[1]._id,
-      maxSeats: 100,
+      maxSeats: 150,
       bannerImage:
-        "https://images.unsplash.com/photo-1552664730-d307ca884978?w=500",
+        "https://images.unsplash.com/photo-1552664730-d307ca884978?w=800&h=600&fit=crop",
       waitlistEnabled: true,
       status: "approved",
     },
     {
-      title: "Environmental Awareness Seminar",
+      title: "Green Earth Summit - Environmental Awareness",
       description:
-        "Learn about climate change, sustainability, and environmental conservation. Join the movement for a greener future.",
+        "Comprehensive seminar on climate change, renewable energy, and sustainable development. Expert speakers from environmental organizations and government agencies.",
       category: "seminar",
       date: daysFromNow(-15),
       time: "11:00 AM",
-      venue: "Environmental Science Department",
+      endTime: "04:00 PM",
+      venue: "Environmental Sciences Auditorium",
       organizer: organizers[1]._id,
-      maxSeats: 150,
+      maxSeats: 200,
       bannerImage:
-        "https://images.unsplash.com/photo-1569163139394-de4466c4b2a0?w=500",
+        "https://images.unsplash.com/photo-1569163139394-de4466c4b2a0?w=800&h=600&fit=crop",
       waitlistEnabled: false,
       status: "completed",
     },
@@ -521,15 +550,23 @@ async function run() {
     // Cricket Tournament registrations
     { eventIndex: 7, participantIndices: [0, 2, 4, 6] },
     // Business Plan Competition registrations
-    { eventIndex: 10, participantIndices: [0, 1, 3, 5, 6] },
+    { eventIndex: 11, participantIndices: [0, 1, 3, 5, 6] },
   ];
 
   for (const regData of registrationData) {
     const event = events[regData.eventIndex];
-    for (const participantIndex of regData.participantIndices) {
-      const participant = participants[participantIndex];
-      const registration = await ensureRegistration(event._id, participant._id);
-      registrations.push(registration);
+    if (event) {
+      for (const participantIndex of regData.participantIndices) {
+        const participant = participants[participantIndex];
+        if (participant) {
+          const registration = await ensureRegistration(event._id, participant._id);
+          registrations.push(registration);
+        } else {
+          console.warn(`Participant at index ${participantIndex} not found, skipping registration`);
+        }
+      }
+    } else {
+      console.warn(`Event at index ${regData.eventIndex} not found, skipping registrations`);
     }
   }
 
@@ -592,58 +629,83 @@ async function run() {
   console.log("Creating media...");
   const mediaData = [
     {
-      eventIndex: 8,
+      eventIndex: 9,
       fileType: "image",
       fileUrl:
-        "https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=500",
-      caption: "Web Development Bootcamp - Day 1",
-    },
-    {
-      eventIndex: 8,
-      fileType: "image",
-      fileUrl:
-        "https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=500",
-      caption: "Students working on projects",
+        "https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=800&h=600&fit=crop",
+      caption: "Full-Stack Bootcamp - Hands-on Coding Session",
     },
     {
       eventIndex: 9,
       fileType: "image",
       fileUrl:
-        "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=500",
-      caption: "Music Concert Highlights",
+        "https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800&h=600&fit=crop",
+      caption: "Students collaborating on React projects",
     },
     {
       eventIndex: 9,
       fileType: "image",
       fileUrl:
-        "https://images.unsplash.com/photo-1508700929628-666bc8bd84ea?w=500",
-      caption: "Student band performance",
+        "https://images.unsplash.com/photo-1517180102446-f3ece451e9d8?w=800&h=600&fit=crop",
+      caption: "Industry mentor guiding students",
     },
     {
-      eventIndex: 11,
+      eventIndex: 10,
       fileType: "image",
       fileUrl:
-        "https://images.unsplash.com/photo-1569163139394-de4466c4b2a0?w=500",
-      caption: "Environmental Seminar - Keynote",
+        "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=800&h=600&fit=crop",
+      caption: "Swar Sangam - Classical music performance",
     },
     {
-      eventIndex: 11,
+      eventIndex: 10,
       fileType: "image",
       fileUrl:
-        "https://images.unsplash.com/photo-1540574163026-643ea20ade25?w=500",
-      caption: "Interactive Q&A Session",
+        "https://images.unsplash.com/photo-1508700929628-666bc8bd84ea?w=800&h=600&fit=crop",
+      caption: "Student fusion band captivating the audience",
+    },
+    {
+      eventIndex: 10,
+      fileType: "image",
+      fileUrl:
+        "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800&h=600&fit=crop",
+      caption: "Audience enjoying the musical evening",
+    },
+    {
+      eventIndex: 12,
+      fileType: "image",
+      fileUrl:
+        "https://images.unsplash.com/photo-1569163139394-de4466c4b2a0?w=800&h=600&fit=crop",
+      caption: "Green Earth Summit - Expert panel discussion",
+    },
+    {
+      eventIndex: 12,
+      fileType: "image",
+      fileUrl:
+        "https://images.unsplash.com/photo-1540574163026-643ea20ade25?w=800&h=600&fit=crop",
+      caption: "Interactive sustainability workshop",
+    },
+    {
+      eventIndex: 12,
+      fileType: "image",
+      fileUrl:
+        "https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=800&h=600&fit=crop",
+      caption: "Students participating in environmental pledge",
     },
   ];
 
   for (const media of mediaData) {
     const event = events[media.eventIndex];
-    await ensureMedia(
-      event._id,
-      organizers[0]._id,
-      media.fileType,
-      media.fileUrl,
-      media.caption
-    );
+    if (event) {
+      await ensureMedia(
+        event._id,
+        organizers[0]._id,
+        media.fileType,
+        media.fileUrl,
+        media.caption
+      );
+    } else {
+      console.warn(`Event at index ${media.eventIndex} not found, skipping media creation`);
+    }
   }
 
   // Create Attendance for completed events
@@ -709,10 +771,10 @@ async function run() {
   console.log(`🏆 Certificates: ${await Certificate.countDocuments()}`);
 
   console.log("\n🔑 Demo Login Credentials:");
-  console.log("Admin 1: mjservices410@gmail.com / Minhaj0p");
-  console.log("Admin 2: ayancoder8@gmail.com / Minhaj0p");
-  console.log("Organizer: organizer1@eventsphere.com / password123");
-  console.log("Participant: student1@eventsphere.com / password123");
+  console.log("Admin Director: mjservices410@gmail.com / password123 (Dr. Rajesh Kumar)");
+  console.log("Admin Coordinator: ayancoder8@gmail.com / password123 (Prof. Anita Sharma)");
+  console.log("Faculty Organizer: organizer1@eventsphere.com / password123 (Dr. Sarah Johnson)");
+  console.log("Student: student1@eventsphere.com / password123 (Alex Thompson)");
 
   await mongoose.connection.close();
 }

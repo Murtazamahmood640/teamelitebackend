@@ -1,0 +1,245 @@
+import Registration from "../models/registration.models.js";
+
+import User from "../models/user.models.js";
+import { buildICS } from "../utils/ics.js";
+
+console.log("📅 Calendar controller loading...");
+
+// Universal calendar service using ICS files (works with all calendar apps)
+class UniversalCalendarService {
+  constructor() {
+    console.log(
+      "✅ Universal Calendar Service initialized - No OAuth required!"
+    );
+  }
+
+  // Generate ICS file content for event
+  generateEventICS(eventDetails) {
+    return buildICS({
+      title: eventDetails.title,
+      description: eventDetails.description,
+      location: eventDetails.venue,
+      start: eventDetails.startDateTime,
+      end: eventDetails.endDateTime,
+      url: eventDetails.url || "",
+      organizer: eventDetails.organizerEmail || "noreply@eventsphere.com",
+    });
+  }
+
+  // Check if service is available
+  isAvailable() {
+    return true; // Always available
+  }
+}
+
+let calendarService;
+try {
+  calendarService = new UniversalCalendarService();
+  console.log("✅ Universal Calendar Service initialized successfully");
+} catch (error) {
+  console.error("❌ Error initializing Calendar Service:", error);
+}
+
+// Store user preferences (in production, use database)
+const userPreferences = new Map();
+
+console.log("📅 Calendar controller loaded successfully");
+
+// Get calendar file download info (no auth needed)
+export const getAuthUrl = async (req, res) => {
+  try {
+    console.log("📅 Calendar info requested by user:", req.user?._id);
+
+    res.json({
+      message: "No authorization required for calendar integration",
+      method: "ics_download",
+      info: "Events can be downloaded as ICS files and imported into any calendar app",
+      supportedApps: [
+        "Google Calendar",
+        "Apple Calendar",
+        "Microsoft Outlook",
+        "Thunderbird",
+        "Any calendar app supporting ICS files",
+      ],
+    });
+  } catch (error) {
+    console.error("❌ Error getting calendar info:", error);
+    res.status(500).json({ message: "Failed to get calendar information" });
+  }
+};
+
+// Handle callback (not needed for ICS)
+export const handleCallback = async (req, res) => {
+  // Redirect to frontend with success message
+  res.redirect(
+    `${
+      process.env.FRONTEND_URL || "http://localhost:3000"
+    }/tickets?calendar=ics-available`
+  );
+};
+
+// Generate and download ICS calendar file for registration
+export const addToCalendar = async (req, res) => {
+  try {
+    const { registrationId } = req.params;
+    const userId = req.user._id.toString();
+
+    console.log("📅 Generating ICS file for registration:", registrationId);
+
+    // Get registration details
+    const registration = await Registration.findById(registrationId)
+      .populate("event")
+      .populate("participant", "username fullName email");
+
+    if (!registration) {
+      return res.status(404).json({ message: "Registration not found" });
+    }
+
+    // Verify user owns this registration
+    if (registration.participant._id.toString() !== userId) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+
+    // Check if registration is approved
+    if (registration.status !== "approved") {
+      return res.status(400).json({
+        message: "Only approved registrations can be added to calendar",
+      });
+    }
+
+    // Prepare event details for ICS with enhanced validation
+    const event = registration.event;
+
+    // Validate event data
+    if (!event.date) {
+      console.error("Missing event date:", event);
+      return res.status(400).json({ message: "Event date is missing" });
+    }
+
+    console.log("📅 Processing event date/time:", event.date, event.time);
+
+    // Create start datetime with validation
+    let startDateTime;
+    try {
+      const eventDate = new Date(event.date);
+      if (isNaN(eventDate.getTime())) {
+        throw new Error(`Invalid event date: ${event.date}`);
+      }
+
+      const timeStr = convertTo24Hour(event.time || "09:00 AM");
+      const [hours, minutes] = timeStr.split(":").map(Number);
+
+      if (isNaN(hours) || isNaN(minutes)) {
+        throw new Error(`Invalid time format: ${event.time}`);
+      }
+
+      startDateTime = new Date(eventDate);
+      startDateTime.setHours(hours, minutes, 0, 0);
+
+      if (isNaN(startDateTime.getTime())) {
+        throw new Error("Invalid combined datetime");
+      }
+
+      console.log("✅ Valid start datetime:", startDateTime.toISOString());
+    } catch (dateError) {
+      console.error("Date processing error:", dateError);
+      return res.status(400).json({
+        message: "Invalid event date/time format",
+        details: dateError.message,
+      });
+    }
+
+    const endDateTime = new Date(startDateTime.getTime() + 2 * 60 * 60 * 1000); // 2 hours duration
+
+    const eventDetails = {
+      title: event.title,
+      description: `${event.description}
+
+Registration ID: ${registration._id}
+Participant: ${
+        registration.participant.fullName || registration.participant.username
+      }
+
+Generated by EventSphere`,
+      venue: event.venue,
+      startDateTime,
+      endDateTime,
+      url: `${process.env.FRONTEND_URL || "http://localhost:3000"}/events/${
+        event._id
+      }`,
+      organizerEmail: "noreply@eventsphere.com",
+    };
+
+    // Generate ICS file content
+    const icsContent = calendarService.generateEventICS(eventDetails);
+
+    // Set headers for file download with safe filename
+    const eventTitle = event.title || "Event";
+    const safeFilename = eventTitle.replace(/[^a-z0-9]/gi, "_").toLowerCase();
+
+    res.setHeader("Content-Type", "text/calendar; charset=utf-8");
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="${safeFilename}_event.ics"`
+    );
+    res.setHeader("Cache-Control", "no-cache");
+
+    console.log(
+      "✅ ICS file generated successfully for:",
+      event.title || "Event"
+    );
+    res.send(icsContent);
+  } catch (error) {
+    console.error("Error generating ICS file:", error);
+    res.status(500).json({ message: "Failed to generate calendar file" });
+  }
+};
+
+// Get calendar service status
+export const getCalendarStatus = async (req, res) => {
+  try {
+    res.json({
+      authorized: true, // Always authorized for ICS files
+      method: "ics_download",
+      needsReauth: false,
+      message:
+        "Universal calendar integration available - no authorization needed",
+      supportedFormats: ["ICS"],
+    });
+  } catch (error) {
+    console.error("Error checking calendar status:", error);
+    res.status(500).json({ message: "Failed to check calendar status" });
+  }
+};
+
+// No revoke needed for ICS files
+export const revokeCalendarAccess = async (req, res) => {
+  try {
+    res.json({
+      message:
+        "No authorization to revoke - ICS files work without authentication",
+      method: "ics_download",
+    });
+  } catch (error) {
+    console.error("Error in revoke request:", error);
+    res.status(500).json({ message: "Failed to process revoke request" });
+  }
+};
+
+// Helper function to convert 12-hour time to 24-hour format
+function convertTo24Hour(time12h) {
+  if (!time12h) return "09:00";
+
+  const [time, modifier] = time12h.split(" ");
+  let [hours, minutes] = time.split(":");
+
+  if (hours === "12") {
+    hours = "00";
+  }
+
+  if (modifier === "PM") {
+    hours = parseInt(hours, 10) + 12;
+  }
+
+  return `${hours.toString().padStart(2, "0")}:${minutes || "00"}`;
+}
